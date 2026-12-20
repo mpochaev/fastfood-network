@@ -3,12 +3,12 @@
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <title th:text="${title} + ' - FastFood Network'">FastFood Network</title>
-    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/style.css?v=2">
 </head>
 <body>
 <div th:fragment="menu">
     <header>
-        <b>FastFood Network</b>
+        <a class="home" href="/">FastFood Network</a>
         <a href="/purchasing">Закупки</a>
         <a href="/purchasing/shortages">Дефицит</a>
         <a href="/inventory">Склад</a>

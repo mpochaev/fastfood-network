@@ -12,8 +12,11 @@ header {
     padding: 10px 16px;
 }
 
-header b {
+header a.home {
     margin-right: 24px;
+    color: inherit;
+    font-weight: bold;
+    text-decoration: none;
 }
 
 header a {
