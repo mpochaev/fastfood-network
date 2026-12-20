@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head th:replace="~{fragments :: head('Отчёт')}"></head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<main>
+    <h1>Выданные заказы за период</h1>
+    <p class="muted">Источник: ClickHouse, таблица completed_orders (модель чтения CompletedOrdersStats).
+        Период - по дате выдачи в часовом поясе ресторана (<span th:text="${zone}"></span>).
+        Оплата не моделируется, поэтому сумма - это сумма выданных заказов, а не выручка.</p>
+
+    <form method="get" action="/report">
+        с <input type="date" name="from" th:value="${from}">
+        по <input type="date" name="to" th:value="${to}">
+        <button type="submit">Показать</button>
+    </form>
+
+    <div th:if="${stats != null}">
+        <table>
+            <tr><th>Период</th><th>Количество заказов</th><th>Сумма заказов</th></tr>
+            <tr>
+                <td th:text="${stats.from} + ' - ' + ${stats.to}"></td>
+                <td class="big" th:text="${stats.ordersCount}"></td>
+                <td class="big" th:text="${@fmt.money(stats.totalAmount)}"></td>
+            </tr>
+        </table>
+    </div>
+    <div class="msg err" th:if="${reportError != null}">
+        Отчёт недоступен: <span th:text="${reportError}"></span>.
+        Операционные данные в PostgreSQL при этом сохраняются, отчёт обновится после восстановления ClickHouse.
+    </div>
+
+    <h2>Синхронизация PostgreSQL → ClickHouse (Transactional Outbox)</h2>
+    <p>
+        Необработанных сообщений: <b th:text="${pending}"></b>.
+        Допустимая задержка обновления отчёта - до 10 секунд (ретранслятор запускается каждые 5 секунд).
+    </p>
+    <p th:if="${lastFailed != null}" class="msg err">
+        Последняя ошибка (сообщение №<span th:text="${lastFailed.id}"></span>, попыток <span th:text="${lastFailed.attempts}"></span>):
+        <span th:text="${lastFailed.lastError}"></span>
+    </p>
+
+    <form class="inline" method="post" action="/report/process">
+        <button type="submit">Обработать сейчас</button>
+    </form>
+    <form class="inline" method="post" action="/report/reprocess">
+        <button type="submit">Повторно обработать все сообщения</button>
+    </form>
+    <form class="inline" method="post" action="/report/rebuild">
+        <button type="submit">Пересобрать модель чтения</button>
+    </form>
+
+    <h2>Последние сообщения outbox</h2>
+    <table>
+        <tr><th>№</th><th>Тип</th><th>Заказ</th><th>Данные</th><th>Создано</th><th>Обработано</th><th>Попыток</th><th>Ошибка</th></tr>
+        <tr th:each="m : ${outboxMessages}">
+            <td th:text="${m.id}"></td>
+            <td th:text="${m.eventType}"></td>
+            <td th:text="${m.aggregateId}"></td>
+            <td><code th:text="${m.payload}"></code></td>
+            <td th:text="${@fmt.time(m.createdAt)}"></td>
+            <td th:text="${@fmt.time(m.processedAt)}"></td>
+            <td th:text="${m.attempts}"></td>
+            <td th:text="${m.lastError}"></td>
+        </tr>
+    </table>
+</main>
+</body>
+</html>

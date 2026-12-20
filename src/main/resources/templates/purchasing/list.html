@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head th:replace="~{fragments :: head('Закупки')}"></head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<main>
+    <h1>Закупки (Purchasing)</h1>
+
+    <fieldset>
+        <legend>Новый заказ поставщику</legend>
+        <form method="post" action="/purchasing/orders">
+            Поставщик:
+            <select name="supplierId">
+                <option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}"></option>
+            </select>
+            <button type="submit">Создать черновик</button>
+        </form>
+    </fieldset>
+
+    <h2>Заказы поставщикам</h2>
+    <table>
+        <tr><th>№</th><th>Поставщик</th><th>Создан</th><th>Строк</th><th>Статус</th></tr>
+        <tr th:each="o : ${orders}">
+            <td><a th:href="@{/purchasing/orders/{id}(id=${o.id})}" th:text="${o.id}"></a></td>
+            <td th:text="${o.supplierName}"></td>
+            <td th:text="${@fmt.time(o.createdAt)}"></td>
+            <td th:text="${o.lines.size()}"></td>
+            <td th:text="${o.status.title()}"></td>
+        </tr>
+    </table>
+
+    <h2>Поставки</h2>
+    <table>
+        <tr><th>№</th><th>Заказ</th><th>Строк</th><th>Статус</th></tr>
+        <tr th:each="d : ${deliveries}">
+            <td><a th:href="@{/purchasing/deliveries/{id}(id=${d.id})}" th:text="${d.id}"></a></td>
+            <td th:text="${d.supplyOrderId}"></td>
+            <td th:text="${d.lines.size()}"></td>
+            <td th:text="${d.status.title()}"></td>
+        </tr>
+    </table>
+
+    <h2>Имитатор системы поставщика</h2>
+    <p class="muted">Для демонстрации сбоя отправки: следующая отправка заказа завершится ошибкой,
+        заказ останется черновиком и его можно отправить повторно.</p>
+    <form method="post" action="/purchasing/simulator/fail-next">
+        <button type="submit">Сбой при следующей отправке</button>
+        <span th:if="${failNext}">(сбой включён)</span>
+    </form>
+</main>
+</body>
+</html>

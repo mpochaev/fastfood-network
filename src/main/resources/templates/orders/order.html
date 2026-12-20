@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head th:replace="~{fragments :: head('Заказ')}"></head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<main th:with="draft=${order.status.name() == 'DRAFT'}">
+    <p><a href="/orders">← Заказы</a></p>
+    <h1 th:text="'Заказ №' + ${order.id}"></h1>
+    <p>Статус: <b th:text="${order.status.title()}"></b>, сумма: <b th:text="${@fmt.money(order.total())}"></b></p>
+
+    <table>
+        <tr><th>Блюдо</th><th>Цена</th><th>Кол-во</th><th>Сумма</th><th>Готово</th><th th:if="${draft}">Действия</th></tr>
+        <tr th:each="i : ${order.items}">
+            <td th:text="${i.dishName}"></td>
+            <td th:text="${@fmt.money(i.price)}"></td>
+            <td th:text="${i.quantity}"></td>
+            <td th:text="${@fmt.money(i.amount())}"></td>
+            <td th:text="${i.prepared} ? 'да' : 'нет'"></td>
+            <td th:if="${draft}">
+                <form class="inline" method="post" th:action="@{/orders/{id}/items/{n}/change(id=${order.id},n=${i.lineNo})}">
+                    <input type="number" name="quantity" min="1" th:value="${i.quantity}" required>
+                    <button type="submit">Изменить</button>
+                </form>
+                <form class="inline" method="post" th:action="@{/orders/{id}/items/{n}/remove(id=${order.id},n=${i.lineNo})}">
+                    <button type="submit">Удалить</button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${order.items.isEmpty()}"><td colspan="6" class="muted">Позиций нет</td></tr>
+    </table>
+
+    <fieldset th:if="${draft}">
+        <legend>Добавить позицию</legend>
+        <form method="post" th:action="@{/orders/{id}/items(id=${order.id})}">
+            <select name="dishId">
+                <option th:each="d : ${menu}" th:value="${d.id}" th:text="${d.name + ' - ' + @fmt.money(d.price)}"></option>
+            </select>
+            <input type="number" name="quantity" min="1" value="1" required>
+            <button type="submit">Добавить</button>
+        </form>
+    </fieldset>
+
+    <div>
+        <form class="inline" th:if="${draft}" method="post" th:action="@{/orders/{id}/place(id=${order.id})}">
+            <button type="submit">Передать на кухню</button>
+        </form>
+        <form class="inline" th:if="${order.status.name() != 'COMPLETED' and order.status.name() != 'CANCELLED'}"
+              method="post" th:action="@{/orders/{id}/cancel(id=${order.id})}">
+            <button type="submit">Отменить заказ</button>
+        </form>
+        <span class="muted" th:if="${order.status.name() == 'PLACED' or order.status.name() == 'COOKING'}">Приготовление идёт на странице <a href="/kitchen">Кухня</a>.</span>
+        <span class="muted" th:if="${order.status.name() == 'READY'}">Заказ можно выдать на странице <a href="/pickup">Выдача</a>.</span>
+    </div>
+
+    <h2>История заказа</h2>
+    <table>
+        <tr><th>Время</th><th>Статус</th><th>Событие</th></tr>
+        <tr th:each="h : ${history}">
+            <td th:text="${@fmt.time(h.createdAt)}"></td>
+            <td th:text="${h.status}"></td>
+            <td th:text="${h.description}"></td>
+        </tr>
+    </table>
+</main>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head th:replace="~{fragments :: head('Запас продукта')}"></head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<main>
+    <p><a href="/inventory">← Склад</a></p>
+    <h1 th:text="${item.productName}"></h1>
+    <p>
+        Пригодный остаток: <b th:text="${@fmt.qty(item.availableQuantity(today))} + ' ' + ${item.unit}"></b>,
+        учётный: <span th:text="${@fmt.qty(item.totalQuantity())}"></span>,
+        критический уровень: <span th:text="${@fmt.qty(item.criticalLevel)}"></span>,
+        версия запаса: <span th:text="${item.version}"></span>
+    </p>
+
+    <h2>Партии</h2>
+    <table>
+        <tr><th>Партия</th><th>Источник</th><th>Поступило</th><th>Остаток</th><th>Срок годности</th><th>Дата поступления</th><th>Состояние</th></tr>
+        <tr th:each="b : ${item.batches}">
+            <td th:text="${b.batchNo}"></td>
+            <td th:text="${b.sourceKey}"></td>
+            <td th:text="${@fmt.qty(b.initialQuantity)}"></td>
+            <td th:text="${@fmt.qty(b.quantity)}"></td>
+            <td th:text="${b.expiryDate}"></td>
+            <td th:text="${b.receivedDate}"></td>
+            <td th:text="${b.quantity.signum() == 0} ? 'пусто' : (${b.isExpired(today)} ? 'просрочена' : 'годна')"></td>
+        </tr>
+    </table>
+
+    <fieldset>
+        <legend>Расход (FEFO)</legend>
+        <form method="post" th:action="@{/inventory/{id}/consume(id=${item.productId})}">
+            Количество, <span th:text="${item.unit}"></span>:
+            <input type="number" name="quantity" step="0.001" required>
+            <button type="submit">Списать расход</button>
+        </form>
+        <p class="muted">Сначала расходуются партии с ближайшим сроком годности. Если пригодного запаса не хватает, расход отклоняется целиком.</p>
+    </fieldset>
+
+    <fieldset>
+        <legend>Инвентаризация: подсчёт</legend>
+        <form method="post" th:action="@{/inventory/{id}/count(id=${item.productId})}">
+            <table>
+                <tr><th>Партия</th><th>По учёту</th><th>Фактически</th></tr>
+                <tr th:each="b : ${item.batches}" th:if="${b.quantity.signum() > 0}">
+                    <td th:text="${b.batchNo}"></td>
+                    <td th:text="${@fmt.qty(b.quantity)}"></td>
+                    <td><input type="number" step="0.001" min="0" th:name="'batch_' + ${b.batchNo}" th:value="${@fmt.qty(b.quantity)}" required></td>
+                </tr>
+            </table>
+            <button type="submit">Зафиксировать подсчёт</button>
+        </form>
+    </fieldset>
+
+    <h2>Подсчёты</h2>
+    <table>
+        <tr><th>№</th><th>Время</th><th>Версия запаса</th><th>Итого подсчитано</th><th>Расхождения по партиям</th><th>Корректировка</th></tr>
+        <tr th:each="c : ${counts}">
+            <td th:text="${c.id}"></td>
+            <td th:text="${@fmt.time(c.createdAt)}"></td>
+            <td th:text="${c.stockVersion}"></td>
+            <td th:text="${@fmt.qty(c.totalCounted())}"></td>
+            <td>
+                <div th:if="${item.isActual(c)}" th:each="d : ${item.differences(c)}"
+                     th:text="|партия ${d.key}: ${d.value.signum() > 0 ? '+' : ''}${@fmt.qty(d.value)}|"></div>
+                <span th:if="${c.applied}">учтены</span>
+                <span th:if="${!c.applied and !item.isActual(c)}">запас изменился, нужен новый подсчёт</span>
+            </td>
+            <td>
+                <span th:if="${c.applied}">применена</span>
+                <form th:unless="${c.applied}" method="post" th:action="@{/inventory/counts/{id}/adjust(id=${c.id})}">
+                    <input type="hidden" name="productId" th:value="${item.productId}">
+                    <button type="submit">Скорректировать остаток</button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${counts.isEmpty()}"><td colspan="6" class="muted">Подсчётов не было</td></tr>
+    </table>
+
+    <h2>Журнал операций</h2>
+    <table>
+        <tr><th>Время</th><th>Операция</th><th>Количество</th><th>Подробности</th></tr>
+        <tr th:each="e : ${journal}">
+            <td th:text="${@fmt.time(e.createdAt)}"></td>
+            <td th:text="${e.operation}"></td>
+            <td th:text="${@fmt.qty(e.quantity)}"></td>
+            <td th:text="${e.details}"></td>
+        </tr>
+    </table>
+</main>
+</body>
+</html>

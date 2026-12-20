@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head th:replace="~{fragments :: head('Поставка')}"></head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<main th:with="st=${delivery.status.name()}">
+    <p><a href="/purchasing">← Закупки</a></p>
+    <h1 th:text="'Поставка №' + ${delivery.id}"></h1>
+    <p>
+        Заказ поставщику: <a th:href="@{/purchasing/orders/{id}(id=${order.id})}" th:text="'№' + ${order.id}"></a>
+        (<span th:text="${order.supplierName}"></span>, <span th:text="${order.status.title()}"></span>)<br>
+        Статус поставки: <b th:text="${delivery.status.title()}"></b><br>
+        <span th:if="${delivery.checkPassed != null}">
+            Результат проверки: <b th:text="${delivery.checkPassed ? 'годна' : 'брак'}"></b>
+            <span th:if="${delivery.checkComment != null and !delivery.checkComment.isBlank()}" th:text="'(' + ${delivery.checkComment} + ')'"></span>
+        </span>
+    </p>
+
+    <table>
+        <tr><th>Строка</th><th>Продукт</th><th>Количество</th><th>Ед.</th><th>Срок годности</th></tr>
+        <tr th:each="l : ${delivery.lines}">
+            <td th:text="${l.lineNo}"></td>
+            <td th:text="${l.productName}"></td>
+            <td th:text="${@fmt.qty(l.quantity)}"></td>
+            <td th:text="${l.unit}"></td>
+            <td th:text="${l.expiryDate}"></td>
+        </tr>
+    </table>
+
+    <form th:if="${st == 'EXPECTED'}" method="post" th:action="@{/purchasing/deliveries/{id}/dispatch(id=${delivery.id})}">
+        <button type="submit">Записать отгрузку</button>
+        <span class="muted">(только для подтверждённой закупки)</span>
+    </form>
+
+    <form th:if="${st == 'DISPATCHED'}" method="post" th:action="@{/purchasing/deliveries/{id}/arrival(id=${delivery.id})}">
+        <button type="submit">Записать прибытие</button>
+    </form>
+
+    <fieldset th:if="${st == 'ARRIVED'}">
+        <legend>Проверка продукции</legend>
+        <form method="post" th:action="@{/purchasing/deliveries/{id}/check(id=${delivery.id})}">
+            <table>
+                <tr><th>Продукт</th><th>Срок годности</th></tr>
+                <tr th:each="l : ${delivery.lines}">
+                    <td th:text="${l.productName}"></td>
+                    <td><input type="date" th:name="'expiry_' + ${l.lineNo}" th:value="${today.plusDays(7)}"></td>
+                </tr>
+            </table>
+            <p>
+                <label><input type="radio" name="passed" value="true" checked> Продукция годна</label>
+                <label><input type="radio" name="passed" value="false"> Брак</label>
+            </p>
+            <p>Комментарий: <input type="text" name="comment" size="50"></p>
+            <button type="submit">Записать результат проверки</button>
+        </form>
+    </fieldset>
+
+    <div th:if="${st == 'CHECKED'}">
+        <form class="inline" method="post" th:action="@{/purchasing/deliveries/{id}/accept(id=${delivery.id})}">
+            <button type="submit">Принять поставку</button>
+        </form>
+        <form class="inline" method="post" th:action="@{/purchasing/deliveries/{id}/reject(id=${delivery.id})}">
+            <button type="submit">Отклонить поставку</button>
+        </form>
+    </div>
+
+    <form th:if="${st == 'REJECTED'}" method="post" th:action="@{/purchasing/deliveries/{id}/return-request(id=${delivery.id})}">
+        <button type="submit">Оформить возврат</button>
+    </form>
+
+    <form th:if="${st == 'RETURN_REQUESTED'}" method="post" th:action="@{/purchasing/deliveries/{id}/return-confirm(id=${delivery.id})}">
+        <button type="submit">Подтвердить возврат (поставщик забрал)</button>
+    </form>
+
+    <form th:if="${st == 'ACCEPTED'}" method="post" th:action="@{/purchasing/deliveries/{id}/accept(id=${delivery.id})}">
+        <p class="muted">Поставка принята. Для проверки идемпотентности можно нажать приёмку ещё раз - она будет отклонена, запас не удвоится.</p>
+        <button type="submit">Принять повторно</button>
+    </form>
+</main>
+</body>
+</html>

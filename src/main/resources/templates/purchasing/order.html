@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head th:replace="~{fragments :: head('Заказ поставщику')}"></head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<main>
+    <p><a href="/purchasing">← Закупки</a></p>
+    <h1 th:text="'Заказ поставщику №' + ${order.id}"></h1>
+    <p>
+        Поставщик: <b th:text="${order.supplierName}"></b><br>
+        Статус: <b th:text="${order.status.title()}"></b>
+    </p>
+
+    <table>
+        <tr><th>Продукт</th><th>Количество</th><th>Ед.</th><th th:if="${order.status.name() == 'DRAFT'}"></th></tr>
+        <tr th:each="l : ${order.lines}">
+            <td th:text="${l.productName}"></td>
+            <td th:text="${@fmt.qty(l.quantity)}"></td>
+            <td th:text="${l.unit}"></td>
+            <td th:if="${order.status.name() == 'DRAFT'}">
+                <form class="inline" method="post" th:action="@{/purchasing/orders/{id}/lines/{p}/remove(id=${order.id},p=${l.productId})}">
+                    <button type="submit">Удалить</button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${order.lines.isEmpty()}"><td colspan="4" class="muted">Заказ пустой</td></tr>
+    </table>
+
+    <div th:if="${order.status.name() == 'DRAFT'}">
+        <fieldset>
+            <legend>Добавить строку</legend>
+            <form method="post" th:action="@{/purchasing/orders/{id}/lines(id=${order.id})}">
+                <select name="productId">
+                    <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name + ', ' + p.unit}"></option>
+                </select>
+                <input type="number" name="quantity" step="0.001" min="0.001" required>
+                <button type="submit">Добавить</button>
+            </form>
+        </fieldset>
+        <form method="post" th:action="@{/purchasing/orders/{id}/send(id=${order.id})}">
+            <button type="submit">Отправить поставщику</button>
+        </form>
+    </div>
+
+    <fieldset th:if="${order.status.name() == 'SENT'}">
+        <legend>Ответ поставщика</legend>
+        <form class="inline" method="post" th:action="@{/purchasing/orders/{id}/response(id=${order.id})}">
+            <input type="hidden" name="confirmed" value="true">
+            <button type="submit">Поставщик подтвердил</button>
+        </form>
+        <form class="inline" method="post" th:action="@{/purchasing/orders/{id}/response(id=${order.id})}">
+            <input type="hidden" name="confirmed" value="false">
+            <button type="submit">Поставщик отказал</button>
+        </form>
+    </fieldset>
+
+    <p th:if="${delivery != null}">
+        Поставка: <a th:href="@{/purchasing/deliveries/{id}(id=${delivery.id})}" th:text="'№' + ${delivery.id}"></a>,
+        статус <b th:text="${delivery.status.title()}"></b>
+    </p>
+</main>
+</body>
+</html>

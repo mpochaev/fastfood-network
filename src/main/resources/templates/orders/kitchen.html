@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head th:replace="~{fragments :: head('Кухня')}"></head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<main>
+    <h1>Кухонная доска</h1>
+    <p><a href="/kitchen">Обновить</a></p>
+
+    <p th:if="${orders.isEmpty()}" class="muted">Заказов на кухне нет</p>
+
+    <fieldset th:each="o : ${orders}">
+        <legend>
+            <a th:href="@{/orders/{id}(id=${o.id})}" th:text="'Заказ №' + ${o.id}"></a> -
+            <span th:text="${o.status.title()}"></span>
+        </legend>
+        <table>
+            <tr><th>Блюдо</th><th>Кол-во</th><th>Готово</th></tr>
+            <tr th:each="i : ${o.items}">
+                <td th:text="${i.dishName}"></td>
+                <td th:text="${i.quantity}"></td>
+                <td>
+                    <span th:if="${i.prepared}">да</span>
+                    <form th:if="${!i.prepared and o.status.name() == 'COOKING'}" method="post"
+                          th:action="@{/orders/{id}/items/{n}/prepared(id=${o.id},n=${i.lineNo})}">
+                        <input type="hidden" name="back" value="/kitchen">
+                        <button type="submit">Отметить готовой</button>
+                    </form>
+                    <span th:if="${!i.prepared and o.status.name() != 'COOKING'}">нет</span>
+                </td>
+            </tr>
+        </table>
+        <form class="inline" th:if="${o.status.name() == 'PLACED'}" method="post" th:action="@{/orders/{id}/start-cooking(id=${o.id})}">
+            <input type="hidden" name="back" value="/kitchen">
+            <button type="submit">Начать приготовление</button>
+        </form>
+        <form class="inline" method="post" th:action="@{/orders/{id}/cancel(id=${o.id})}">
+            <input type="hidden" name="back" value="/kitchen">
+            <button type="submit">Отменить</button>
+        </form>
+    </fieldset>
+</main>
+</body>
+</html>

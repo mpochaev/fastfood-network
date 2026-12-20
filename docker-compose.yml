@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: fastfood-postgres
+    environment:
+      POSTGRES_DB: fastfood
+      POSTGRES_USER: fastfood
+      POSTGRES_PASSWORD: fastfood
+    ports:
+      - "15432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "fastfood"]
+      interval: 2s
+      retries: 30
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    container_name: fastfood-clickhouse
+    environment:
+      CLICKHOUSE_DB: fastfood
+      CLICKHOUSE_USER: fastfood
+      CLICKHOUSE_PASSWORD: fastfood
+    ports:
+      - "8123:8123"
+    volumes:
+      - ch-data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8123/ping"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  pg-data:
+  ch-data:

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <title th:text="${title} + ' - FastFood Network'">FastFood Network</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div th:fragment="menu">
+    <header>
+        <b>FastFood Network</b>
+        <a href="/purchasing">Закупки</a>
+        <a href="/purchasing/shortages">Дефицит</a>
+        <a href="/inventory">Склад</a>
+        <a href="/orders">Заказы</a>
+        <a href="/kitchen">Кухня</a>
+        <a href="/pickup">Выдача</a>
+        <a href="/report">Отчёт</a>
+    </header>
+    <div style="padding: 0 16px">
+        <div class="msg ok" th:if="${message}" th:text="${message}"></div>
+        <div class="msg err" th:if="${error}" th:text="${error}"></div>
+    </div>
+</div>
+</body>
+</html>

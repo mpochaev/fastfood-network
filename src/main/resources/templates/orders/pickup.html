@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head th:replace="~{fragments :: head('Выдача')}"></head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<main>
+    <h1>Заказы к выдаче</h1>
+    <table>
+        <tr><th>№</th><th>Состав</th><th>Сумма</th><th></th></tr>
+        <tr th:each="o : ${orders}">
+            <td><a th:href="@{/orders/{id}(id=${o.id})}" th:text="${o.id}"></a></td>
+            <td>
+                <div th:each="i : ${o.items}" th:text="${i.dishName + ' x ' + i.quantity}"></div>
+            </td>
+            <td th:text="${@fmt.money(o.total())}"></td>
+            <td>
+                <form method="post" th:action="@{/orders/{id}/complete(id=${o.id})}">
+                    <input type="hidden" name="back" value="/pickup">
+                    <button type="submit">Выдать</button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${orders.isEmpty()}"><td colspan="4" class="muted">Готовых заказов нет</td></tr>
+    </table>
+</main>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head th:replace="~{fragments :: head('Склад')}"></head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<main>
+    <h1>Склад (Inventory)</h1>
+    <p>Дата ресторана: <b th:text="${today}"></b></p>
+
+    <table>
+        <tr><th>Продукт</th><th>Учётный остаток</th><th>Пригодный остаток</th><th>Критический уровень</th><th>Партий</th><th>Состояние</th></tr>
+        <tr th:each="i : ${items}">
+            <td><a th:href="@{/inventory/{id}(id=${i.productId})}" th:text="${i.productName}"></a></td>
+            <td th:text="${@fmt.qty(i.totalQuantity())} + ' ' + ${i.unit}"></td>
+            <td th:text="${@fmt.qty(i.availableQuantity(today))} + ' ' + ${i.unit}"></td>
+            <td th:text="${@fmt.qty(i.criticalLevel)} + ' ' + ${i.unit}"></td>
+            <td th:text="${i.batches.size()}"></td>
+            <td th:text="${i.isBelowCritical(today)} ? 'ниже порога' : 'норма'"></td>
+        </tr>
+    </table>
+    <p class="muted">Учётный остаток включает просроченные партии до их списания. Пригодный - только партии, срок которых не истёк (включительно по дате ресторана).</p>
+
+    <form method="post" action="/inventory/write-off">
+        <button type="submit">Списать просрочку</button>
+        <span class="muted">(также выполняется автоматически каждую ночь в 00:05)</span>
+    </form>
+</main>
+</body>
+</html>

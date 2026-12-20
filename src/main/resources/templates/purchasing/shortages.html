@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head th:replace="~{fragments :: head('Дефицит')}"></head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<main>
+    <h1>Продукты к пополнению</h1>
+    <p class="muted">Критический запас: пригодный остаток ниже порога. Закупка не создаётся автоматически - решение принимает менеджер.</p>
+
+    <table>
+        <tr><th>Продукт</th><th>Пригодный остаток</th><th>Порог</th><th>Решение о закупке</th></tr>
+        <tr th:each="i : ${shortages}">
+            <td><a th:href="@{/inventory/{id}(id=${i.productId})}" th:text="${i.productName}"></a></td>
+            <td th:text="${@fmt.qty(i.availableQuantity(today))} + ' ' + ${i.unit}"></td>
+            <td th:text="${@fmt.qty(i.criticalLevel)} + ' ' + ${i.unit}"></td>
+            <td>
+                <form method="post" action="/purchasing/shortages/order">
+                    <input type="hidden" name="productId" th:value="${i.productId}">
+                    <select name="supplierId">
+                        <option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}"></option>
+                    </select>
+                    <input type="number" name="quantity" step="0.001" min="0.001" required>
+                    <button type="submit">Создать заказ поставщику</button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${shortages.isEmpty()}"><td colspan="4" class="muted">Дефицита нет</td></tr>
+    </table>
+
+    <h2>События CriticalStockLevelReached</h2>
+    <table>
+        <tr><th>Время</th><th>Продукт</th><th>Остаток</th><th>Описание</th></tr>
+        <tr th:each="e : ${criticalEvents}">
+            <td th:text="${@fmt.time(e.createdAt)}"></td>
+            <td th:text="${e.productName}"></td>
+            <td th:text="${@fmt.qty(e.quantity)}"></td>
+            <td th:text="${e.details}"></td>
+        </tr>
+        <tr th:if="${criticalEvents.isEmpty()}"><td colspan="4" class="muted">Событий пока не было</td></tr>
+    </table>
+</main>
+</body>
+</html>
